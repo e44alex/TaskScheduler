@@ -6,12 +6,6 @@
       <sourceFolder url="file://$MODULE_DIR$/crates/forge-domain/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/forge-infrastructure/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/forge-server/src" isTestSource="false" />
-      <sourceFolder url="file://$MODULE_DIR$/forge/cli/src" isTestSource="false" />
-      <sourceFolder url="file://$MODULE_DIR$/forge/core/src" isTestSource="false" />
-      <sourceFolder url="file://$MODULE_DIR$/forge/src" isTestSource="false" />
-      <sourceFolder url="file://$MODULE_DIR$/hello_cargo/src" isTestSource="false" />
-      <excludeFolder url="file://$MODULE_DIR$/forge/target" />
-      <excludeFolder url="file://$MODULE_DIR$/hello_cargo/target" />
       <excludeFolder url="file://$MODULE_DIR$/target" />
     </content>
     <orderEntry type="inheritedJdk" />

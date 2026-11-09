@@ -1,5 +1,15 @@
-use chrono::prelude::*;
+use chrono::{
+    DateTime,
+    Utc,
+};
 
+use super::{
+    JobPriority,
+    JobStatus,
+};
+
+/// One unit of work submitted for asynchronous execution.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Job {
     pub id: u32,
     pub job_type: String,
@@ -17,28 +27,4 @@ pub struct Job {
     pub completed_at: Option<DateTime<Utc>>,
 
     pub last_error: Option<String>,
-}
-
-pub enum JobStatus {
-    Pending,
-    Running,
-    Retrying,
-    Completed,
-    Failed,
-    Cancelled,
-}
-
-pub enum JobPriority {
-    Low,
-    Normal,
-    High,
-    Critical,
-}
-
-pub struct RetryPolicy {
-    pub max_retries: u32,
-    pub initial_delay: u32,
-    pub max_delay: u32,
-    pub multiplier: f64,
-    pub jitter: bool,
 }

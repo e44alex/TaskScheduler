@@ -1,2 +1,5 @@
-pub mod postgres;
-pub mod row_mapping;
+mod queries;
+mod repository;
+mod row_mapping;
+
+pub use repository::PgJobRepository;

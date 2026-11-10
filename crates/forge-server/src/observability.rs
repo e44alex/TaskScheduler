@@ -1,8 +1,4 @@
-use anyhow::{
-    Context,
-    Result,
-    anyhow,
-};
+use anyhow::{Context, Result, anyhow};
 use tracing_subscriber::EnvFilter;
 
 pub fn init_tracing(log_level: &str) -> Result<()> {

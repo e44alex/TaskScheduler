@@ -3,9 +3,5 @@
 pub mod job;
 pub mod retry;
 
-pub use job::{
-    Job,
-    JobPriority,
-    JobStatus,
-};
+pub use job::{Job, JobPriority, JobStatus};
 pub use retry::RetryPolicy;

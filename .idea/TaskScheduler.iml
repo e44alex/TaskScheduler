@@ -7,6 +7,7 @@
       <sourceFolder url="file://$MODULE_DIR$/crates/forge-infrastructure/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/forge-server/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/forge-api/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/forge-infrastructure/tests" isTestSource="true" />
       <excludeFolder url="file://$MODULE_DIR$/target" />
     </content>
     <orderEntry type="inheritedJdk" />

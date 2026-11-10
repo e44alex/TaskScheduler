@@ -38,6 +38,7 @@ fn run_handler(job: &Job) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use forge_domain::{Job, JobPriority, JobStatus, RetryPolicy};
+    use uuid::Uuid;
 
     use super::handle_job;
 
@@ -115,7 +116,7 @@ mod tests {
 
     fn create_job(status: JobStatus, job_type: &str) -> Job {
         Job {
-            id: 0,
+            id: Uuid::nil(),
             job_type: job_type.to_string(),
             payload: String::new(),
             status,

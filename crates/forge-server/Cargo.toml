@@ -7,15 +7,21 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 axum.workspace = true
+chrono.workspace = true
 dotenvy.workspace = true
+forge-application.workspace = true
+forge-domain.workspace = true
+forge-infrastructure.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 sqlx.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
-forge-infrastructure.workspace = true
-forge-application.workspace = true
+uuid.workspace = true
 
 [dev-dependencies]
+forge-application = { workspace = true, features = ["test-util"] }
 tower.workspace = true
 
 [lints]

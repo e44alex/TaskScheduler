@@ -6,7 +6,7 @@ mod state;
 use crate::{config::Config, state::AppState};
 use anyhow::{Context, Result};
 use forge_application::job_manager::JobService;
-use forge_infrastructure::database::row_mapping::PgJobRepository;
+use forge_infrastructure::database::PgJobRepository;
 use sqlx::postgres::PgPoolOptions;
 use std::sync::Arc;
 use tokio::net::TcpListener;

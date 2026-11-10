@@ -1,9 +1,6 @@
 use std::time::Duration;
 
-use axum::{
-    extract::State,
-    http::StatusCode,
-};
+use axum::{extract::State, http::StatusCode};
 use tracing::warn;
 
 use crate::state::AppState;

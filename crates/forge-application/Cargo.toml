@@ -4,11 +4,19 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[features]
+# Exposes `test_util` (in-memory JobRepository, job fixtures) to other crates' tests.
+test-util = []
+
 [dependencies]
 forge-domain.workspace = true
 async-trait.workspace = true
+chrono.workspace = true
 thiserror.workspace = true
 uuid.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
 
 [lints]
 workspace = true

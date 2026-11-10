@@ -1,17 +1,11 @@
-use chrono::{
-    DateTime,
-    Utc,
-};
-
-use super::{
-    JobPriority,
-    JobStatus,
-};
+use super::{JobPriority, JobStatus};
+use chrono::{DateTime, Utc};
+use uuid::Uuid;
 
 /// One unit of work submitted for asynchronous execution.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Job {
-    pub id: u32,
+    pub id: Uuid,
     pub job_type: String,
     pub payload: String,
 

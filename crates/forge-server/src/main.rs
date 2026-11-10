@@ -3,18 +3,14 @@ mod config;
 mod observability;
 mod state;
 
-use anyhow::{
-    Context,
-    Result,
-};
+use crate::{config::Config, state::AppState};
+use anyhow::{Context, Result};
+use forge_application::job_manager::JobService;
+use forge_infrastructure::database::row_mapping::PgJobRepository;
 use sqlx::postgres::PgPoolOptions;
+use std::sync::Arc;
 use tokio::net::TcpListener;
 use tracing::info;
-
-use crate::{
-    config::Config,
-    state::AppState,
-};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -28,7 +24,12 @@ async fn main() -> Result<()> {
         .context("failed to connect to database")?;
     info!("connected to database");
 
-    let app = api::router(AppState { db });
+    let repo = Arc::new(PgJobRepository::new(db.clone()));
+    let app = api::router(AppState {
+        db,
+        jobs: JobService::new(repo),
+    });
+
     let listener = TcpListener::bind(config.http_addr)
         .await
         .with_context(|| format!("failed to bind {}", config.http_addr))?;

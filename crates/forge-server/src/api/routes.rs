@@ -1,16 +1,10 @@
 use axum::{
     Router,
     http::StatusCode,
-    routing::{
-        get,
-        post,
-    },
+    routing::{get, post},
 };
 
-use super::{
-    health,
-    jobs,
-};
+use super::{health, jobs};
 use crate::state::AppState;
 
 pub fn router(state: AppState) -> Router {
@@ -36,21 +30,19 @@ async fn not_found() -> StatusCode {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
     use std::time::Duration;
-
-    use axum::{
-        body::Body,
-        http::{
-            Method,
-            Request,
-            StatusCode,
-        },
-    };
-    use sqlx::postgres::PgPoolOptions;
-    use tower::ServiceExt;
 
     use super::router;
     use crate::state::AppState;
+    use axum::{
+        body::Body,
+        http::{Method, Request, StatusCode},
+    };
+    use forge_application::job_manager::JobService;
+    use forge_infrastructure::database::row_mapping::PgJobRepository;
+    use sqlx::postgres::PgPoolOptions;
+    use tower::ServiceExt;
 
     const UNREACHABLE_DB: &str = "postgres://forge@127.0.0.1:1/forge";
 
@@ -65,7 +57,10 @@ mod tests {
             .body(Body::empty())
             .expect("valid request");
 
-        router(AppState { db })
+        let repo = Arc::new(PgJobRepository::new(db.clone()));
+        let jobs = JobService::new(repo);
+
+        router(AppState { db, jobs })
             .oneshot(request)
             .await
             .expect("router is infallible")

@@ -27,7 +27,6 @@ pub fn handle_job(mut job: Job, retry_policy: Option<RetryPolicy>) -> Job {
     }
 }
 
-// Stand-in until the JobHandler port exists: job type "toFail" always fails.
 fn run_handler(job: &Job) -> Result<(), String> {
     if job.job_type == "toFail" {
         Err("Failed".to_string())

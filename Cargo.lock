@@ -33,6 +33,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
+name = "async-trait"
+version = "0.1.92"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "atoi"
 version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -425,7 +436,10 @@ checksum = "00b0228411908ca8685dba7fc2cdd70ec9990a6e753e89b6ac91a84c40fbaf4b"
 name = "forge-application"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "forge-domain",
+ "thiserror",
+ "uuid",
 ]
 
 [[package]]
@@ -438,6 +452,15 @@ dependencies = [
 [[package]]
 name = "forge-infrastructure"
 version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "forge-application",
+ "forge-domain",
+ "serde_json",
+ "sqlx",
+ "uuid",
+]
 
 [[package]]
 name = "forge-server"
@@ -446,6 +469,8 @@ dependencies = [
  "anyhow",
  "axum",
  "dotenvy",
+ "forge-application",
+ "forge-infrastructure",
  "sqlx",
  "tokio",
  "tower",
@@ -1853,6 +1878,17 @@ name = "utf_types"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
+
+[[package]]
+name = "uuid"
+version = "1.29.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bed99139f7dac9b5cfe5f17be4d66dc7079a34dee1d74bcc77217119240e267c"
+dependencies = [
+ "getrandom",
+ "js-sys",
+ "wasm-bindgen",
+]
 
 [[package]]
 name = "valuable"

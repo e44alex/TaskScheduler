@@ -12,6 +12,8 @@ sqlx.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+forge-infrastructure.workspace = true
+forge-application.workspace = true
 
 [dev-dependencies]
 tower.workspace = true

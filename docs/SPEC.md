@@ -37,7 +37,7 @@ The following features are explicitly outside the scope of v1:
 
 - Distributed coordination and cluster management.
 - Multi-tenancy.
-- Web dashboard.
+- Full web dashboard: graphs, counters, a workers page, filters and bulk actions. A small one that lists, shows, cancels and retries jobs is part of v1.
 - Dynamic plugin loading.
 - Message broker integration (Kafka, RabbitMQ, NATS).
 - Distributed scheduling.
@@ -69,6 +69,7 @@ These features may be considered for future versions.
 | Language | Rust (stable toolchain) |
 | Async runtime | Tokio |
 | HTTP framework | Axum |
+| Dashboard | Leptos, Trunk |
 | Serialization | Serde / serde_json |
 | Database | PostgreSQL |
 | Database access | SQLx |
@@ -213,7 +214,7 @@ Contains:
 
 # 4. Cargo Workspace Structure
 
-Use a Cargo workspace with four crates.
+Use a Cargo workspace with five crates.
 
 ```text
 forge/
@@ -234,16 +235,20 @@ forge/
 │   │   │   └── database/         repository, queries, row_mapping
 │   │   └── tests/                tests against real PostgreSQL
 │   │
-│   └── forge-server/
-│       ├── src/
-│       │   ├── main.rs           composition root
-│       │   ├── config.rs
-│       │   ├── observability.rs  logging; metrics (planned)
-│       │   ├── shutdown.rs       (planned)
-│       │   ├── api/              routes, handlers, DTOs, error mapping
-│       │   └── worker/           pool, worker loop, maintenance (planned)
-│       ├── tests/                API and worker tests (planned)
-│       └── benches/              job processing benchmarks (planned)
+│   ├── forge-server/
+│   │   ├── src/
+│   │   │   ├── main.rs           composition root
+│   │   │   ├── config.rs
+│   │   │   ├── dashboard.rs      serves the embedded dashboard
+│   │   │   ├── observability.rs  logging; metrics (planned)
+│   │   │   ├── shutdown.rs       (planned)
+│   │   │   ├── api/              routes, handlers, DTOs, error mapping
+│   │   │   └── worker/           pool, worker loop, maintenance (planned)
+│   │   ├── tests/                fixtures; API and worker tests (planned)
+│   │   └── benches/              job processing benchmarks (planned)
+│   │
+│   └── forge-dashboard/
+│       └── src/                  Leptos app: job list, details, cancel and retry
 │
 ├── migrations/
 ├── docker/                       Dockerfile (planned)
@@ -277,6 +282,7 @@ More precisely:
 - `forge-application` depends on `forge-domain`.
 - `forge-infrastructure` depends on `forge-application` and `forge-domain`.
 - `forge-server` depends on all three crates.
+- `forge-dashboard` depends on none of them. It runs in the browser and calls the HTTP API; `forge-server` embeds its build output.
 
 The server is the composition root: it creates concrete implementations and injects them into application services.
 
@@ -1071,7 +1077,7 @@ Potential v2 features:
 - Job dependencies and workflows.
 - Scheduled recurring jobs.
 - Dead Letter Queue management API.
-- Dashboard.
+- Full dashboard: graphs, counters, workers page, filters, bulk actions.
 - Pluggable storage backends.
 - Message broker integration.
 - Advanced admission control.

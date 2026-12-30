@@ -23,10 +23,10 @@ When a task removes a mismatch listed in `CLAUDE.md` under "Spec versus code", d
 **Verify:** the three commands above pass locally. CI itself can only be confirmed once the repository has a remote.
 **Files:** `.github/workflows/ci.yml`, `crates/forge-infrastructure/tests/pg_job_repository.rs`, formatting only in 8 others.
 
-### [ ] 2. Listen on 127.0.0.1 by default
+### [x] 2. Listen on 127.0.0.1 by default
 
-- [ ] Without `FORGE_HTTP_HOST` the server listens on `127.0.0.1` only.
-- [ ] `.env.example` and the README table show the new default.
+- [x] Without `FORGE_HTTP_HOST` the server listens on `127.0.0.1` only.
+- [x] `.env.example` and the README table show the new default.
 
 **Verify:** start the server without the variable; the startup log shows `127.0.0.1:8080`.
 **Files:** `crates/forge-server/src/config.rs`, `.env.example`, `README.md`.

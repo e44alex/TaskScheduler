@@ -1,5 +1,6 @@
 mod api;
 mod config;
+mod dashboard;
 mod observability;
 mod state;
 
@@ -16,7 +17,10 @@ use forge_infrastructure::database::PgJobRepository;
 use sqlx::postgres::PgPoolOptions;
 use std::sync::Arc;
 use tokio::net::TcpListener;
-use tracing::info;
+use tracing::{
+    info,
+    warn,
+};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -34,7 +38,11 @@ async fn main() -> Result<()> {
     let app = api::router(AppState {
         db,
         jobs: JobService::new(repo),
-    });
+    })
+    .merge(dashboard::router());
+    if !dashboard::is_built() {
+        warn!("dashboard is not built, /dashboard returns 404");
+    }
 
     let listener = TcpListener::bind(config.http_addr)
         .await

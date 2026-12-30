@@ -12,7 +12,7 @@ use anyhow::{
     Result,
 };
 
-const DEFAULT_HTTP_HOST: IpAddr = IpAddr::V4(Ipv4Addr::UNSPECIFIED);
+const DEFAULT_HTTP_HOST: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 const DEFAULT_HTTP_PORT: u16 = 8080;
 const DEFAULT_LOG_LEVEL: &str = "info";
 
@@ -86,7 +86,7 @@ mod tests {
 
         assert_eq!(
             config.http_addr,
-            SocketAddr::new(DEFAULT_HTTP_HOST, DEFAULT_HTTP_PORT)
+            "127.0.0.1:8080".parse().expect("valid addr")
         );
         assert_eq!(config.database_url, DB_URL);
         assert_eq!(config.log_level, DEFAULT_LOG_LEVEL);

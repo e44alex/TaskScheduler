@@ -15,6 +15,13 @@ sqlx migrate add <name>                                # new migration in migrat
 sqlx migrate run
 ```
 
+Dashboard, run in `crates/forge-dashboard` (needs Trunk):
+
+```sh
+trunk serve            # http://localhost:8081/dashboard, passes /api to forge-server on 8080
+trunk build --release  # writes dist/, which forge-server embeds; build it before a release build of the server
+```
+
 Tests:
 
 ```sh
@@ -33,7 +40,8 @@ Dependencies point inward: `forge-server` → `forge-infrastructure` → `forge-
 - `forge-domain`: `Job` and its rules. Must not depend on Tokio, Axum, SQLx or HTTP types. Status changes are methods on `Job` in `job/transition.rs` that consume the job and return `Result<Job, TransitionError>`. Add new transitions there, not in the service or handlers.
 - `forge-application`: `JobService` (use cases) and the `JobRepository` port it calls through `Arc<dyn JobRepository>`.
 - `forge-infrastructure`: `PgJobRepository`, the SQLx adapter for that port.
-- `forge-server`: composition root. `main.rs` builds the pool, repository and service into `AppState`; `api/` holds routes, handlers and DTOs.
+- `forge-server`: composition root. `main.rs` builds the pool, repository and service into `AppState`; `api/` holds routes, handlers and DTOs, `dashboard.rs` serves the built dashboard under `/dashboard`.
+- `forge-dashboard`: Leptos app that runs in the browser. It depends on no other Forge crate and calls only `/api/v1`. It has its own copy of the job response in `api.rs`; `get_returns_stored_job` in `api/routes.rs` pins the field names, so change both together.
 
 Errors pass through one path: `TransitionError` and `RepositoryError` → `JobServiceError` → `ApiError` (`api/error.rs`), which maps to 404, 409 or 500. `RepositoryError` hides its source in the response; the detail is only logged.
 
@@ -63,7 +71,6 @@ Errors pass through one path: `TransitionError` and `RepositoryError` → `JobSe
 - `cancel` does not set `completed_at`; the spec sets it for every terminal state.
 - API writes are not guarded against a concurrent status change; the spec requires it.
 - The `job_attempts` outcome constraint lacks `lost` and `interrupted`.
-- The default HTTP host is `0.0.0.0`; the spec wants `127.0.0.1`, because the API has no authentication by design.
 
 Design constraints from the spec that shape new work: PostgreSQL is the only source of truth for the queue (no Redis or in-memory queue), workers run inside the `forge-server` process, execution is at-least-once, and job payloads are never logged in full.
 

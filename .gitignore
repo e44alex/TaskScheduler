@@ -2,6 +2,9 @@
 /target
 debug
 
+# Dashboard build output (trunk)
+/crates/forge-dashboard/dist
+
 # rustfmt backups
 **/*.rs.bk
 

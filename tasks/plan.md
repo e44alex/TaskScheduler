@@ -90,11 +90,10 @@ The spec asks each milestone to introduce only a few.
 
 ## Related work
 
-A dashboard is being designed separately: [draft](../docs/superpowers/specs/2026-12-30-dashboard-slice-design.md), not approved yet and not part of this plan. If it goes ahead:
+A first dashboard slice is built: [design](../docs/superpowers/specs/2026-12-30-dashboard-slice-design.md). It is not part of this plan.
 
-- It also changes the default host, so task 2 is done by whichever comes first.
+- It also changed the default host, so task 2 is done.
 - It keeps its own copy of the job response and a test for the exact field names. Tasks 5, 10 and 19 add response fields and must update both.
-- Both change `ci.yml`, `README.md`, `CLAUDE.md` and `docs/SPEC.md`, so do not work on them at the same time in one checkout.
 
 ## Definition of Done coverage
 

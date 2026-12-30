@@ -37,6 +37,7 @@ async fn not_found() -> StatusCode {
 #[cfg(test)]
 mod tests {
     use std::{
+        collections::BTreeSet,
         sync::Arc,
         time::Duration,
     };
@@ -235,6 +236,29 @@ mod tests {
         assert_eq!(json["id"], id.to_string());
         assert_eq!(json["type"], "test.job");
         assert_eq!(json["status"], "pending");
+
+        // forge-dashboard reads these fields through its own copy of the type
+        let fields: BTreeSet<&str> = json
+            .as_object()
+            .expect("json object")
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            fields,
+            BTreeSet::from([
+                "attempts",
+                "completed_at",
+                "created_at",
+                "id",
+                "last_error",
+                "max_retries",
+                "scheduled_at",
+                "started_at",
+                "status",
+                "type",
+            ])
+        );
     }
 
     #[tokio::test]

@@ -12,6 +12,7 @@ dotenvy.workspace = true
 forge-application.workspace = true
 forge-domain.workspace = true
 forge-infrastructure.workspace = true
+rust-embed.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true

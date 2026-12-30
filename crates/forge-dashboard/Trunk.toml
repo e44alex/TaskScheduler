@@ -1,0 +1,12 @@
+trunk-version = "^0.22.3"
+
+[build]
+public_url = "/dashboard/"
+
+# Forge itself listens on 8080
+[serve]
+port = 8081
+serve_base = "/dashboard"
+
+[[proxy]]
+backend = "http://127.0.0.1:8080/api/"

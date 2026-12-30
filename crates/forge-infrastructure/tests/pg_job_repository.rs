@@ -1,12 +1,23 @@
 //! Real-Postgres tests; ignored in CI. Run: `docker compose up -d --wait && cargo test -p
 //! forge-infrastructure -- --ignored`
 
-use chrono::{DateTime, Duration, Utc};
+use chrono::{
+    DateTime,
+    Duration,
+    Utc,
+};
 use forge_application::{
-    job_manager::repository::{JobRepository, Page},
+    job_manager::repository::{
+        JobRepository,
+        Page,
+    },
     test_util::job_with_status,
 };
-use forge_domain::{Job, JobPriority, JobStatus};
+use forge_domain::{
+    Job,
+    JobPriority,
+    JobStatus,
+};
 use forge_infrastructure::database::PgJobRepository;
 use sqlx::PgPool;
 use uuid::Uuid;

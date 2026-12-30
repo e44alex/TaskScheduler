@@ -5,4 +5,7 @@ pub mod transition;
 
 pub use entity::Job;
 pub use priority::JobPriority;
-pub use status::{JobStatus, ParseJobStatusError};
+pub use status::{
+    JobStatus,
+    ParseJobStatusError,
+};

@@ -1,9 +1,16 @@
 use std::{
-    net::{IpAddr, Ipv4Addr, SocketAddr},
+    net::{
+        IpAddr,
+        Ipv4Addr,
+        SocketAddr,
+    },
     str::FromStr,
 };
 
-use anyhow::{Context, Result};
+use anyhow::{
+    Context,
+    Result,
+};
 
 const DEFAULT_HTTP_HOST: IpAddr = IpAddr::V4(Ipv4Addr::UNSPECIFIED);
 const DEFAULT_HTTP_PORT: u16 = 8080;

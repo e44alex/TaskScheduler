@@ -45,6 +45,7 @@ The following features are explicitly outside the scope of v1:
 - Exactly-once execution guarantees.
 - Dynamic worker autoscaling.
 - Arbitrary user-defined code execution.
+- Authentication and authorization. The API trusts every caller that can reach it, so v1 must run on a trusted network.
 
 These features may be considered for future versions.
 
@@ -216,97 +217,41 @@ Use a Cargo workspace with four crates.
 
 ```text
 forge/
-│
-├── Cargo.toml
-├── Cargo.lock
-├── rust-toolchain.toml
-├── rustfmt.toml
-├── .gitignore
-├── .env.example
-├── README.md
-├── LICENSE
-│
 ├── crates/
-│   │
 │   ├── forge-domain/
-│   │   ├── Cargo.toml
 │   │   └── src/
-│   │       ├── lib.rs
-│   │       ├── job/
-│   │       │   ├── mod.rs
-│   │       │   ├── entity.rs
-│   │       │   ├── status.rs
-│   │       │   ├── priority.rs
-│   │       │   └── error.rs
-│   │       └── retry/
-│   │           ├── mod.rs
-│   │           └── policy.rs
+│   │       ├── job/              entity, status, priority, transition
+│   │       └── retry/            policy
 │   │
 │   ├── forge-application/
-│   │   ├── Cargo.toml
 │   │   └── src/
-│   │       ├── lib.rs
-│   │       ├── ports/
-│   │       │   ├── mod.rs
-│   │       │   ├── job_repository.rs
-│   │       │   └── job_handler.rs
-│   │       ├── jobs/
-│   │       │   ├── mod.rs
-│   │       │   ├── submit.rs
-│   │       │   ├── get.rs
-│   │       │   ├── list.rs
-│   │       │   ├── cancel.rs
-│   │       │   └── retry.rs
-│   │       └── worker/
-│   │           ├── mod.rs
-│   │           └── execute.rs
+│   │       ├── job_manager/      JobService (use cases), JobRepository port
+│   │       ├── worker/           execution of one attempt, JobHandler port (planned)
+│   │       └── test_util.rs      in-memory repository and fixtures
 │   │
 │   ├── forge-infrastructure/
-│   │   ├── Cargo.toml
-│   │   └── src/
-│   │       ├── lib.rs
-│   │       ├── postgres/
-│   │       │   ├── mod.rs
-│   │       │   ├── repository.rs
-│   │       │   ├── queries.rs
-│   │       │   └── row_mapping.rs
-│   │       └── migrations/
+│   │   ├── src/
+│   │   │   └── database/         repository, queries, row_mapping
+│   │   └── tests/                tests against real PostgreSQL
 │   │
 │   └── forge-server/
-│       ├── Cargo.toml
-│       └── src/
-│           ├── main.rs
-│           ├── bootstrap.rs
-│           ├── config.rs
-│           ├── shutdown.rs
-│           ├── api/
-│           │   ├── mod.rs
-│           │   ├── routes.rs
-│           │   ├── jobs.rs
-│           │   └── dto.rs
-│           ├── worker/
-│           │   ├── mod.rs
-│           │   ├── pool.rs
-│           │   ├── worker.rs
-│           │   └── maintenance.rs
-│           └── observability/
-│               ├── mod.rs
-│               ├── logging.rs
-│               └── metrics.rs
+│       ├── src/
+│       │   ├── main.rs           composition root
+│       │   ├── config.rs
+│       │   ├── observability.rs  logging; metrics (planned)
+│       │   ├── shutdown.rs       (planned)
+│       │   ├── api/              routes, handlers, DTOs, error mapping
+│       │   └── worker/           pool, worker loop, maintenance (planned)
+│       ├── tests/                API and worker tests (planned)
+│       └── benches/              job processing benchmarks (planned)
 │
 ├── migrations/
-│   └── 0001_initial_schema.sql
-│
-├── tests/
-│   ├── api_tests.rs
-│   └── worker_tests.rs
-│
-├── benches/
-│   └── job_processing.rs
-│
-└── docker/
-    └── Dockerfile
+├── docker/                       Dockerfile (planned)
+├── docs/
+└── LICENSE                       (planned)
 ```
+
+Tests and benchmarks live inside a crate: the workspace root is not a package, so Cargo ignores `tests/` and `benches/` there.
 
 Dependency direction:
 
@@ -364,6 +309,8 @@ pub struct Job {
     pub started_at: Option<DateTime<Utc>>,
     pub completed_at: Option<DateTime<Utc>>,
 
+    pub cancel_requested_at: Option<DateTime<Utc>>,
+
     pub last_error: Option<String>,
 }
 ```
@@ -386,41 +333,30 @@ pub enum JobStatus {
 Allowed state transitions:
 
 ```text
-                  +----------+
-                  | Pending  |
-                  +----------+
-                       |
-                       v
-                  +----------+
-             +--->| Running  |<---+
-             |    +----------+    |
-             |       |            |
-             |       +----------+ |
-             |       |          | |
-             |       v          v |
-             |  Completed    Failed
-             |                  |
-             |                  v
-             |              Retrying
-             |                  |
-             +------------------+
-                               
-Pending / Running / Retrying
-             |
-             v
-         Cancelled
+Pending  --> Running
+Retrying --> Running
+
+Running  --> Completed
+Running  --> Retrying     automatic retry: retryable failure, timeout or lost attempt, retries remain
+Running  --> Retrying     interrupted by shutdown, whatever the retry limit
+Running  --> Failed       no retries remain, or non-retryable failure
+
+Failed   --> Retrying     manual retry
+
+Pending / Running / Retrying --> Cancelled
 ```
 
 Additional rules:
 
-- Completed, Failed, and Cancelled are terminal states.
-- A failed attempt may transition to Retrying if retries remain.
-- A retry must have a future `scheduled_at`.
-- A running job may be cancelled cooperatively.
+- Completed, Failed, and Cancelled are terminal states: Forge never leaves them on its own. Only Failed can be left, through a manual retry.
+- An attempt that fails retryably, times out or is lost moves the job from Running directly to Retrying if retries remain, otherwise to Failed.
+- An automatic retry gets a future `scheduled_at` from the RetryPolicy. A manual retry is scheduled immediately.
+- A running job is cancelled cooperatively: it stays Running until its handler stops, then becomes Cancelled.
 - A completed job cannot be cancelled.
-- A failed job may be manually retried through the API.
 
 State transitions must be validated in application/domain logic, not scattered across HTTP handlers.
+
+An API-triggered transition is written only if the job's status and `attempts` have not changed since it was read. Status alone is not enough: a Retrying job may have run and failed back to Retrying in between. If either changed, the job is read again and the transition is decided again. Otherwise a cancel could overwrite a job that a worker claimed in between.
 
 ## 5.3. JobPriority
 
@@ -441,7 +377,7 @@ Critical > High > Normal > Low
 
 Within the same priority, older scheduled jobs should be preferred.
 
-Priority scheduling must not create unbounded starvation for low-priority jobs. For v1, implement priority ordering with FIFO within each priority. Fair scheduling can be improved later.
+v1 uses strict priority with FIFO within each priority. A low-priority job can therefore wait indefinitely while higher-priority work alone keeps every worker busy. This is accepted for v1 and made visible through the wait metrics in 11.2. Fair scheduling can be added later without changing the API.
 
 ## 5.4. JobAttempt
 
@@ -465,8 +401,10 @@ Attempt outcomes:
 - Failed.
 - TimedOut.
 - Cancelled.
+- Lost: the lease expired before the worker recorded an outcome.
+- Interrupted: stopped by a graceful shutdown.
 
-Every execution attempt must have an associated record.
+Every execution attempt must have an associated record. The record is created when the attempt starts, so an attempt lost to a crash is recorded too.
 
 ## 5.5. RetryPolicy
 
@@ -493,6 +431,10 @@ Attempt 2 -> Retry after ~2s
 Attempt 3 -> Retry after ~4s
 Attempt 4 -> Retry after ~8s
 ```
+
+`Job.attempts` counts attempts started, including those lost to a crash. After a retryable failure, a timeout or a lost attempt, the job is retried while `attempts <= max_retries`, so `max_retries = 3` allows up to 4 automatic attempts.
+
+Each job type has its own RetryPolicy (see 6.1). Its `max_retries` is only the default for new jobs: the value is copied to `Job.max_retries` at submission, and workers read it from the job.
 
 The delay is capped at `max_delay`.
 
@@ -533,7 +475,14 @@ Example:
 
 Handlers are registered statically during application startup.
 
-Unknown job types must be rejected during submission.
+Registration also declares the settings of the job type:
+
+- Timeout of one attempt.
+- RetryPolicy: retry delays and the default `max_retries`.
+
+A setting that is not declared falls back to the global default from configuration. These settings live in code and are not stored with the job, so a deploy that changes them also affects jobs already queued. Only `max_retries` is stored per job.
+
+Unknown job types must be rejected during submission. A deploy can still remove a handler while its jobs are queued: when such a job is claimed, the attempt fails as non-retryable with an error naming the missing job type.
 
 Handler implementations must be safe to call concurrently.
 
@@ -556,6 +505,7 @@ pub struct WorkerConfig {
     pub concurrency: usize,
     pub poll_interval: Duration,
     pub lease_duration: Duration,
+    pub grace_period: Duration,
 }
 ```
 
@@ -599,6 +549,8 @@ The transaction must also assign:
 - started_at
 - lease_expires_at
 
+It must also increment `attempts` and insert the `job_attempts` row with `attempt_number` equal to the new value.
+
 This prevents multiple workers from claiming the same job simultaneously.
 
 For v1, workers poll PostgreSQL at a configurable interval.
@@ -611,20 +563,24 @@ A bounded Tokio channel may be used for internal coordination, but it must not b
 
 A running job has a lease expiration timestamp.
 
-If the process crashes or stops updating the lease, the job becomes eligible for recovery.
+While a handler runs, its worker renews the lease every third of `lease_duration`: every 20 seconds with the default 60-second lease. Renewal is required, because a job may legally run longer than one lease. It stops when the grace period after the attempt's timeout ends (see 9.3), so a hung handler cannot hold a job forever.
+
+If the process crashes or stops renewing the lease, the attempt is lost and the job becomes eligible for recovery.
+
+A worker can lose its lease and still finish later. Every write a worker makes for a job (lease renewal, result, failure) must therefore succeed only if the job is still `running` and `attempts` still equals the attempt number the worker started with. Checking `worker_id` is not enough, because the same worker may have claimed the job again. A worker whose write is rejected must signal cancellation to the handler and discard the result.
 
 A maintenance task periodically identifies expired leases.
 
 Recovery rules:
 
-- If retries remain, transition the job to Retrying.
+- If cancellation was requested, transition the job to Cancelled.
+- Otherwise, if retries remain, transition it to Retrying.
 - Otherwise transition it to Failed.
-- Record the interrupted attempt.
+- Record the attempt with outcome Lost.
+- Recover only jobs that are still `running` with an expired lease at the moment of the write.
 - Do not silently discard the job.
 
-For v1, implement lease expiration and recovery.
-
-Heartbeat renewal for long-running jobs should be implemented as part of the worker lifecycle.
+Lease renewal, expiration and recovery are all part of v1.
 
 ---
 
@@ -641,15 +597,16 @@ PostgreSQL is the authoritative persistence layer.
 | payload | JSONB | Input payload |
 | status | VARCHAR(32) | Current state |
 | priority | SMALLINT | Priority |
-| attempts | INTEGER | Completed/started attempts counter |
-| max_retries | INTEGER | Retry limit |
+| attempts | INTEGER | Attempts started, including crashed ones; equals the latest `attempt_number` |
+| max_retries | INTEGER | Automatic retries allowed after the first attempt |
 | scheduled_at | TIMESTAMPTZ | Next execution time |
 | created_at | TIMESTAMPTZ | Creation timestamp |
 | started_at | TIMESTAMPTZ | Last execution start |
-| completed_at | TIMESTAMPTZ | Final completion |
+| completed_at | TIMESTAMPTZ NULL | When the job became Completed, Failed or Cancelled; cleared by a manual retry |
+| cancel_requested_at | TIMESTAMPTZ NULL | When cancellation of a running job was requested |
 | worker_id | UUID NULL | Current worker |
 | lease_expires_at | TIMESTAMPTZ NULL | Lease expiration |
-| idempotency_key | VARCHAR(255) NULL | Submission key |
+| idempotency_key | VARCHAR(255) NULL | Client-chosen submission key, unique across all jobs |
 | last_error | TEXT NULL | Last execution error |
 | result | JSONB NULL | Execution result |
 
@@ -741,8 +698,20 @@ Validation:
 - Job type must be registered.
 - Payload must be valid JSON.
 - Payload size must not exceed configured limits.
-- Retry count must be within configured limits.
-- Idempotency key must not conflict with a different submission.
+- `max_retries` must not exceed `FORGE_JOB_MAX_RETRIES_LIMIT`.
+- Idempotency key must not already belong to a job with a different type or payload.
+
+If `max_retries` is omitted, the default of the job type applies, then `FORGE_JOB_DEFAULT_MAX_RETRIES`.
+
+When the idempotency key already belongs to a job:
+
+- If the job type and payload match, no job is created. The response is `202 Accepted` with the existing job's id and current status, even if that job has failed. Running it again takes a manual retry.
+- If either differs, the response is `409 Conflict`.
+- Payloads are compared as JSON values, so key order and whitespace do not matter.
+- Other fields are not compared. An omitted `scheduled_at` or `max_retries` is stored as its default at that moment, so an honest resend could look different.
+- Of several simultaneous submissions with the same key, one creates the job (the unique index decides) and the others are handled as above.
+
+A key stays in use as long as its job exists. v1 never deletes jobs.
 
 ## 8.2. Get Job
 
@@ -758,6 +727,7 @@ Returns:
 - Scheduling information.
 - Result if completed.
 - Last error if failed.
+- Cancellation request time, if any.
 
 ## 8.3. List Jobs
 
@@ -786,9 +756,12 @@ Ordering: newest first.
 Rules:
 
 - Pending and Retrying jobs can be cancelled immediately.
-- Running jobs receive a cancellation signal.
+- For a Running job the request is stored in `cancel_requested_at` and the job stays Running. The worker sees the request when it renews its lease and signals the handler, so the signal can take up to one renewal interval.
+- The job becomes Cancelled once the handler stops, or is dropped after the grace period (see 9.3).
+- If the handler completes successfully before it notices the request, the job becomes Completed.
+- If the attempt fails, times out or is lost after the request, the job becomes Cancelled and is not retried.
+- Repeating the request for a Running job has no further effect.
 - Terminal jobs cannot be cancelled.
-- Cancellation is cooperative.
 
 Response: `202 Accepted` when cancellation is requested.
 
@@ -799,7 +772,8 @@ Response: `202 Accepted` when cancellation is requested.
 Rules:
 
 - Only Failed jobs can be manually retried.
-- Attempts counter is preserved.
+- Attempts counter is preserved. The retry always grants one attempt; after it, the usual `attempts <= max_retries` rule decides whether automatic retries follow. With `max_retries = 3`, a job that failed after 4 attempts gets one more, while a job that failed after 1 gets one more and up to 2 automatic retries.
+- The job is scheduled immediately, without a retry delay.
 - A new execution attempt is created when execution starts.
 - Retry must not create a second Job entity.
 
@@ -841,19 +815,26 @@ Failures are classified as:
 - Cancellation.
 - Internal execution failure.
 
-Retryable failures follow the configured RetryPolicy.
+Each is handled as follows:
 
-Non-retryable failures transition directly to Failed.
+- Retryable failures, timeouts and lost attempts follow the RetryPolicy until the retry limit is used up. A timeout is retried because it carries no verdict from the handler.
+- Non-retryable failures transition directly to Failed.
+- Cancellation transitions to Cancelled.
+- An internal execution failure, such as a panic, records no outcome. Its attempt becomes lost and is recovered as described in 9.4.
 
 ## 9.3. Timeouts
 
-Every job execution has a configurable timeout.
+Every attempt has a timeout, declared by its job type or taken from `FORGE_JOB_DEFAULT_TIMEOUT_SECONDS`.
 
-A timeout triggers cooperative cancellation.
+When an attempt has to stop, because of a timeout or a cancellation request:
 
-The engine must record the timeout as an attempt outcome.
+1. The worker signals the handler and waits for the grace period, 10 seconds by default.
+2. If the handler is still running, the worker drops it. Async code then stops at its next `.await`.
+3. The worker records the attempt outcome: TimedOut or Cancelled.
 
-The system must document that non-cooperative handlers may continue consuming resources after a timeout signal. Hard process isolation is outside v1.
+A handler that completes successfully within the grace period still completes the job. The lease is renewed until the grace period ends.
+
+The system must document that code that never reaches an `.await` cannot be stopped and may continue consuming resources after the grace period. Hard process isolation is outside v1.
 
 ## 9.4. Panic Handling
 
@@ -862,6 +843,19 @@ Worker execution must be isolated so that a panic in one handler does not silent
 A supervisor must detect terminated worker tasks and restart them where appropriate.
 
 The current job must be recovered through normal lease expiration and recovery mechanisms.
+
+## 9.5. Graceful Shutdown
+
+On a stop signal:
+
+1. Workers stop claiming jobs. The API stops accepting connections and finishes requests already in progress.
+2. Running handlers get 30 seconds by default to finish normally.
+3. Handlers still running are stopped as described in 9.3: signal, grace period, drop.
+4. Their attempts are recorded as Interrupted and their jobs go back to the queue.
+
+A job handed back this way becomes Retrying, due immediately, even if its retry limit is used up: a deploy must never fail a job. The attempt still counts in `attempts`. If cancellation was requested, the job becomes Cancelled instead.
+
+With default settings shutdown takes up to 40 seconds. The container stop timeout must be longer than that, otherwise the process is killed and its jobs are recovered as lost.
 
 ---
 
@@ -872,22 +866,33 @@ Configuration is loaded from environment variables.
 Example:
 
 ```env
-FORGE_HTTP_HOST=0.0.0.0
+FORGE_HTTP_HOST=127.0.0.1
 FORGE_HTTP_PORT=8080
 
-FORGE_DATABASE_URL=postgres://forge:forge@localhost:5432/forge
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/forge
 
 FORGE_WORKER_CONCURRENCY=4
 FORGE_WORKER_POLL_INTERVAL_MS=500
 FORGE_WORKER_LEASE_DURATION_SECONDS=60
+FORGE_WORKER_GRACE_PERIOD_SECONDS=10
+FORGE_SHUTDOWN_TIMEOUT_SECONDS=30
 
 FORGE_JOB_DEFAULT_MAX_RETRIES=3
+FORGE_JOB_MAX_RETRIES_LIMIT=20
 FORGE_JOB_DEFAULT_TIMEOUT_SECONDS=300
+FORGE_JOB_DEFAULT_RETRY_INITIAL_DELAY_SECONDS=1
+FORGE_JOB_DEFAULT_RETRY_MAX_DELAY_SECONDS=30
 FORGE_JOB_MAX_PAYLOAD_SIZE_BYTES=1048576
 
 FORGE_LOG_LEVEL=info
 FORGE_METRICS_ENABLED=true
 ```
+
+The default host is `127.0.0.1`, because the API has no authentication. A container must set `FORGE_HTTP_HOST=0.0.0.0` itself.
+
+`DATABASE_URL` has no `FORGE_` prefix because sqlx-cli reads the same variable.
+
+The `FORGE_JOB_DEFAULT_*` values apply to job types that do not declare their own. The default multiplier is 2 with jitter enabled; these two are not configurable through the environment.
 
 Configuration must be validated at application startup.
 
@@ -923,11 +928,14 @@ Required metrics:
 | forge_jobs_cancelled_total | Counter |
 | forge_jobs_execution_duration_seconds | Histogram |
 | forge_jobs_queue_wait_seconds | Histogram |
+| forge_jobs_oldest_due_age_seconds | Gauge |
 | forge_workers_active | Gauge |
 | forge_workers_total | Gauge |
 | forge_jobs_pending | Gauge |
 | forge_jobs_running | Gauge |
 | forge_job_claim_errors_total | Counter |
+
+`forge_jobs_queue_wait_seconds` measures the time from `scheduled_at` to claim, so deliberately delayed jobs do not count as waiting. It only covers claimed jobs, so `forge_jobs_oldest_due_age_seconds` reports how long the oldest unclaimed due job has been waiting. Both are labelled by priority.
 
 Avoid job IDs and other unbounded values as metric labels.
 
@@ -972,7 +980,7 @@ Test:
 
 - Job persistence.
 - Concurrent claiming.
-- Duplicate idempotency keys.
+- Duplicate idempotency keys: matching, conflicting and simultaneous submissions.
 - Transaction rollback.
 - Lease expiration.
 - Job recovery.
@@ -985,8 +993,10 @@ Verify:
 - No job is claimed by two workers simultaneously.
 - Configured concurrency is respected.
 - Cancellation signals reach handlers.
+- A worker that lost its lease cannot overwrite a newer attempt.
+- A job that runs longer than one lease is not claimed twice.
 - Worker panics do not kill the whole pool.
-- Graceful shutdown behaves correctly.
+- Graceful shutdown lets short jobs finish and hands long ones back without failing them.
 
 ## 12.4. Performance Tests
 

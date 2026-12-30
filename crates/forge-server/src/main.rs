@@ -3,8 +3,14 @@ mod config;
 mod observability;
 mod state;
 
-use crate::{config::Config, state::AppState};
-use anyhow::{Context, Result};
+use crate::{
+    config::Config,
+    state::AppState,
+};
+use anyhow::{
+    Context,
+    Result,
+};
 use forge_application::job_manager::JobService;
 use forge_infrastructure::database::PgJobRepository;
 use sqlx::postgres::PgPoolOptions;

@@ -1,5 +1,11 @@
-use super::{JobPriority, JobStatus};
-use chrono::{DateTime, Utc};
+use super::{
+    JobPriority,
+    JobStatus,
+};
+use chrono::{
+    DateTime,
+    Utc,
+};
 use uuid::Uuid;
 
 /// One unit of work submitted for asynchronous execution.

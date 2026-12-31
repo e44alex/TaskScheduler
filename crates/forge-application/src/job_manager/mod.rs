@@ -1,8 +1,20 @@
 pub mod repository;
 
-use crate::job_manager::repository::{JobRepository, Page, RepositoryError};
-use chrono::{DateTime, Utc};
-use forge_domain::{Job, JobPriority, JobStatus, job::transition::TransitionError};
+use crate::job_manager::repository::{
+    JobRepository,
+    Page,
+    RepositoryError,
+};
+use chrono::{
+    DateTime,
+    Utc,
+};
+use forge_domain::{
+    Job,
+    JobPriority,
+    JobStatus,
+    job::transition::TransitionError,
+};
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -89,12 +101,27 @@ impl JobService {
 mod tests {
     use std::sync::Arc;
 
-    use chrono::{DateTime, Duration, Utc};
-    use forge_domain::{JobPriority, JobStatus};
+    use chrono::{
+        DateTime,
+        Duration,
+        Utc,
+    };
+    use forge_domain::{
+        JobPriority,
+        JobStatus,
+    };
     use uuid::Uuid;
 
-    use super::{JobService, JobServiceError, MAX_LIST_LIMIT, NewJob};
-    use crate::test_util::{InMemoryJobRepository, job_with_status};
+    use super::{
+        JobService,
+        JobServiceError,
+        MAX_LIST_LIMIT,
+        NewJob,
+    };
+    use crate::test_util::{
+        InMemoryJobRepository,
+        job_with_status,
+    };
 
     fn service(repo: &Arc<InMemoryJobRepository>) -> JobService {
         JobService::new(repo.clone())

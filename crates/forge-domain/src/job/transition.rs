@@ -1,6 +1,12 @@
-use chrono::{DateTime, Utc};
+use chrono::{
+    DateTime,
+    Utc,
+};
 
-use crate::{Job, JobStatus};
+use crate::{
+    Job,
+    JobStatus,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TransitionError {
@@ -53,11 +59,19 @@ impl Job {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{DateTime, Duration, Utc};
+    use chrono::{
+        DateTime,
+        Duration,
+        Utc,
+    };
     use uuid::Uuid;
 
     use super::TransitionError;
-    use crate::{Job, JobPriority, JobStatus};
+    use crate::{
+        Job,
+        JobPriority,
+        JobStatus,
+    };
 
     const ALL_STATUSES: [JobStatus; 6] = [
         JobStatus::Pending,

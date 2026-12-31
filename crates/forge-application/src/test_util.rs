@@ -4,15 +4,29 @@
 use std::{
     cmp::Reverse,
     collections::HashMap,
-    sync::{Mutex, MutexGuard},
+    sync::{
+        Mutex,
+        MutexGuard,
+    },
 };
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
-use forge_domain::{Job, JobPriority, JobStatus};
+use chrono::{
+    DateTime,
+    Utc,
+};
+use forge_domain::{
+    Job,
+    JobPriority,
+    JobStatus,
+};
 use uuid::Uuid;
 
-use crate::job_manager::repository::{JobRepository, Page, RepositoryError};
+use crate::job_manager::repository::{
+    JobRepository,
+    Page,
+    RepositoryError,
+};
 
 /// `JobRepository` backed by a `HashMap`; lists newest first like the real one.
 #[derive(Default)]

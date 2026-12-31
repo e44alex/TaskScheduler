@@ -1,7 +1,16 @@
-use chrono::{DateTime, Utc};
+use chrono::{
+    DateTime,
+    Utc,
+};
 use forge_application::job_manager::NewJob;
-use forge_domain::{Job, JobPriority};
-use serde::{Deserialize, Serialize};
+use forge_domain::{
+    Job,
+    JobPriority,
+};
+use serde::{
+    Deserialize,
+    Serialize,
+};
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]

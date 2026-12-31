@@ -1,5 +1,11 @@
-use chrono::{DateTime, Utc};
-use forge_domain::{Job, JobPriority};
+use chrono::{
+    DateTime,
+    Utc,
+};
+use forge_domain::{
+    Job,
+    JobPriority,
+};
 use uuid::Uuid;
 
 #[derive(Debug, thiserror::Error)]
@@ -111,11 +117,24 @@ fn counter_to_db(column: &'static str, value: u32) -> Result<i32, MappingError> 
 
 #[cfg(test)]
 mod tests {
-    use chrono::{DateTime, Utc};
-    use forge_domain::{Job, JobPriority, JobStatus};
+    use chrono::{
+        DateTime,
+        Utc,
+    };
+    use forge_domain::{
+        Job,
+        JobPriority,
+        JobStatus,
+    };
     use uuid::Uuid;
 
-    use super::{JobParams, JobRow, MappingError, priority_from_db, priority_to_db};
+    use super::{
+        JobParams,
+        JobRow,
+        MappingError,
+        priority_from_db,
+        priority_to_db,
+    };
 
     const ALL_PRIORITIES: [JobPriority; 4] = [
         JobPriority::Low,

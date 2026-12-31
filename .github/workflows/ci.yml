@@ -43,9 +43,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
         env:
-          POSTGRES_HOST: localhost
-          POSTGRES_DB: forge
-          POSTGRES_PORT: 5432
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/forge
 
   dashboard:
     name: Dashboard build

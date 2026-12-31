@@ -1,20 +1,8 @@
 pub mod repository;
 
-use crate::job_manager::repository::{
-    JobRepository,
-    Page,
-    RepositoryError,
-};
-use chrono::{
-    DateTime,
-    Utc,
-};
-use forge_domain::{
-    Job,
-    JobPriority,
-    JobStatus,
-    job::transition::TransitionError,
-};
+use crate::job_manager::repository::{JobRepository, Page, RepositoryError};
+use chrono::{DateTime, Utc};
+use forge_domain::{Job, JobPriority, JobStatus, job::transition::TransitionError};
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -35,7 +23,7 @@ pub enum JobServiceError {
 #[derive(Debug, Clone)]
 pub struct NewJob {
     pub job_type: String,
-    pub payload: String,
+    pub payload: serde_json::Value,
     pub priority: JobPriority,
     pub max_retries: u32,
     pub scheduled_at: Option<DateTime<Utc>>,
@@ -101,27 +89,12 @@ impl JobService {
 mod tests {
     use std::sync::Arc;
 
-    use chrono::{
-        DateTime,
-        Duration,
-        Utc,
-    };
-    use forge_domain::{
-        JobPriority,
-        JobStatus,
-    };
+    use chrono::{DateTime, Duration, Utc};
+    use forge_domain::{JobPriority, JobStatus};
     use uuid::Uuid;
 
-    use super::{
-        JobService,
-        JobServiceError,
-        MAX_LIST_LIMIT,
-        NewJob,
-    };
-    use crate::test_util::{
-        InMemoryJobRepository,
-        job_with_status,
-    };
+    use super::{JobService, JobServiceError, MAX_LIST_LIMIT, NewJob};
+    use crate::test_util::{InMemoryJobRepository, job_with_status};
 
     fn service(repo: &Arc<InMemoryJobRepository>) -> JobService {
         JobService::new(repo.clone())
@@ -130,7 +103,7 @@ mod tests {
     fn new_job(scheduled_at: Option<DateTime<Utc>>) -> NewJob {
         NewJob {
             job_type: "document.generate".to_string(),
-            payload: r#"{"document_id":"123"}"#.to_string(),
+            payload: r#"{"document_id":"123"}"#.to_string().parse().unwrap(),
             priority: JobPriority::High,
             max_retries: 3,
             scheduled_at,

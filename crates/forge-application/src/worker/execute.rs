@@ -1,8 +1,4 @@
-use forge_domain::{
-    Job,
-    JobStatus,
-    RetryPolicy,
-};
+use forge_domain::{Job, JobStatus, RetryPolicy};
 
 pub fn handle_job(mut job: Job, retry_policy: Option<RetryPolicy>) -> Job {
     if job.status != JobStatus::Pending {
@@ -41,12 +37,7 @@ fn run_handler(job: &Job) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use forge_domain::{
-        Job,
-        JobPriority,
-        JobStatus,
-        RetryPolicy,
-    };
+    use forge_domain::{Job, JobPriority, JobStatus, RetryPolicy};
     use uuid::Uuid;
 
     use super::handle_job;
@@ -127,7 +118,7 @@ mod tests {
         Job {
             id: Uuid::nil(),
             job_type: job_type.to_string(),
-            payload: String::new(),
+            payload: serde_json::Value::Object(serde_json::Map::new()),
             status,
             priority: JobPriority::Low,
             attempts: 0,

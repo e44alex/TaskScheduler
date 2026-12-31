@@ -1,13 +1,5 @@
-//! Translation between domain `Job` and the `jobs` table's column types.
-
-use chrono::{
-    DateTime,
-    Utc,
-};
-use forge_domain::{
-    Job,
-    JobPriority,
-};
+use chrono::{DateTime, Utc};
+use forge_domain::{Job, JobPriority};
 use uuid::Uuid;
 
 #[derive(Debug, thiserror::Error)]
@@ -22,7 +14,6 @@ pub enum MappingError {
     InvalidPayload(#[source] serde_json::Error),
 }
 
-/// One `jobs` row as read from the database.
 #[derive(sqlx::FromRow)]
 pub(crate) struct JobRow {
     id: Uuid,
@@ -46,7 +37,7 @@ impl TryFrom<JobRow> for Job {
         Ok(Self {
             id: row.id,
             job_type: row.job_type,
-            payload: row.payload.to_string(),
+            payload: row.payload.to_string().parse().unwrap(),
             status: row
                 .status
                 .parse()
@@ -63,7 +54,6 @@ impl TryFrom<JobRow> for Job {
     }
 }
 
-/// `Job` fields that need conversion before binding; the rest bind as-is.
 pub(crate) struct JobParams {
     pub payload: serde_json::Value,
     pub status: &'static str,
@@ -77,7 +67,7 @@ impl TryFrom<&Job> for JobParams {
 
     fn try_from(job: &Job) -> Result<Self, Self::Error> {
         Ok(Self {
-            payload: serde_json::from_str(&job.payload).map_err(MappingError::InvalidPayload)?,
+            payload: job.payload.clone(),
             status: job.status.as_str(),
             priority: priority_to_db(job.priority),
             attempts: counter_to_db("attempts", job.attempts)?,
@@ -86,7 +76,6 @@ impl TryFrom<&Job> for JobParams {
     }
 }
 
-/// Higher value = higher priority; `ix_jobs_pending` orders by `priority DESC`.
 fn priority_to_db(priority: JobPriority) -> i16 {
     match priority {
         JobPriority::Low => 0,
@@ -122,24 +111,11 @@ fn counter_to_db(column: &'static str, value: u32) -> Result<i32, MappingError> 
 
 #[cfg(test)]
 mod tests {
-    use chrono::{
-        DateTime,
-        Utc,
-    };
-    use forge_domain::{
-        Job,
-        JobPriority,
-        JobStatus,
-    };
+    use chrono::{DateTime, Utc};
+    use forge_domain::{Job, JobPriority, JobStatus};
     use uuid::Uuid;
 
-    use super::{
-        JobParams,
-        JobRow,
-        MappingError,
-        priority_from_db,
-        priority_to_db,
-    };
+    use super::{JobParams, JobRow, MappingError, priority_from_db, priority_to_db};
 
     const ALL_PRIORITIES: [JobPriority; 4] = [
         JobPriority::Low,
@@ -177,7 +153,7 @@ mod tests {
         assert_eq!(job.priority, JobPriority::High);
         assert_eq!(job.attempts, 1);
         assert_eq!(job.max_retries, 3);
-        assert_eq!(job.payload, r#"{"k":1}"#);
+        assert_eq!(job.payload.to_string(), r#"{"k":1}"#);
         assert_eq!(job.last_error.as_deref(), Some("boom"));
     }
 
@@ -241,19 +217,6 @@ mod tests {
         assert_eq!(params.attempts, 1);
         assert_eq!(params.max_retries, 3);
         assert_eq!(params.payload, serde_json::json!({ "k": 1 }));
-    }
-
-    #[test]
-    fn rejects_payload_that_is_not_json() {
-        let job = Job {
-            payload: "not json".to_string(),
-            ..job()
-        };
-
-        assert!(matches!(
-            JobParams::try_from(&job),
-            Err(MappingError::InvalidPayload(_))
-        ));
     }
 
     #[test]

@@ -1,19 +1,7 @@
-//! HTTP request/response shapes. Kept separate from domain types so the wire format can evolve
-//! independently.
-
-use chrono::{
-    DateTime,
-    Utc,
-};
+use chrono::{DateTime, Utc};
 use forge_application::job_manager::NewJob;
-use forge_domain::{
-    Job,
-    JobPriority,
-};
-use serde::{
-    Deserialize,
-    Serialize,
-};
+use forge_domain::{Job, JobPriority};
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
@@ -53,8 +41,7 @@ impl From<SubmitJobRequest> for NewJob {
     fn from(req: SubmitJobRequest) -> Self {
         Self {
             job_type: req.job_type,
-            // Domain payload is still `String`; spec wants `serde_json::Value`.
-            payload: req.payload.to_string(),
+            payload: req.payload,
             priority: req.priority.into(),
             max_retries: req.max_retries,
             scheduled_at: req.scheduled_at,

@@ -1,28 +1,13 @@
-//! Real-Postgres tests; ignored in CI. Run: `docker compose up -d --wait && cargo test -p
-//! forge-infrastructure -- --ignored`
-
-use chrono::{
-    DateTime,
-    Duration,
-    Utc,
-};
+use chrono::{DateTime, Duration, Utc};
 use forge_application::{
-    job_manager::repository::{
-        JobRepository,
-        Page,
-    },
+    job_manager::repository::{JobRepository, Page},
     test_util::job_with_status,
 };
-use forge_domain::{
-    Job,
-    JobPriority,
-    JobStatus,
-};
+use forge_domain::{Job, JobPriority, JobStatus};
 use forge_infrastructure::database::PgJobRepository;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-/// Postgres TIMESTAMPTZ has microsecond precision, so fixtures use whole seconds.
 fn at(seconds: i64) -> DateTime<Utc> {
     DateTime::<Utc>::UNIX_EPOCH + Duration::seconds(seconds)
 }
@@ -35,11 +20,10 @@ fn created_at(seconds: i64) -> Job {
     }
 }
 
-/// Every optional field populated, so a round trip exercises each column mapping.
 fn fully_populated_job() -> Job {
     Job {
         job_type: "document.generate".to_string(),
-        payload: r#"{"document_id":"123","format":"pdf"}"#.to_string(), /* compact + sorted keys: JSONB round-trip form */
+        payload: serde_json::from_str(r#"{"document_id":"123","format":"pdf"}"#).expect("REASON"), /* compact + sorted keys: JSONB round-trip form */
         priority: JobPriority::Critical,
         attempts: 2,
         max_retries: 5,

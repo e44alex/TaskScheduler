@@ -1,11 +1,5 @@
-use super::{
-    JobPriority,
-    JobStatus,
-};
-use chrono::{
-    DateTime,
-    Utc,
-};
+use super::{JobPriority, JobStatus};
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 /// One unit of work submitted for asynchronous execution.
@@ -13,7 +7,7 @@ use uuid::Uuid;
 pub struct Job {
     pub id: Uuid,
     pub job_type: String,
-    pub payload: String,
+    pub payload: serde_json::Value,
 
     pub status: JobStatus,
     pub priority: JobPriority,
